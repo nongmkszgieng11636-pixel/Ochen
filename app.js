@@ -214,7 +214,7 @@ const models=[
     "images": [
       "catalog-132"
     ],
-    "description": "Чёрное трикотажное платье с люрексом и длинными рукавами. Модель также показана в видео на главном баннере.",
+    "description": "Чёрное трикотажное платье с люрексом и длинными рукавами.",
     "price": "",
     "composition": ""
   },
@@ -295,7 +295,7 @@ const models=[
     "composition": ""
   }
 ];
-// Цена и состав: заполните "price" (например, "от 12 000 ₽") и "composition" (например, "меринос 100%") у каждой модели выше.
+// Состав: поле "composition" (например, "100% меринос"). Цены: поле "offers", образцы ниже. Без "offers" показывается "price" или «По запросу».
 const PHONE='79061545573';
 const products=document.querySelector('#products'),pd=document.querySelector('#product-dialog'),zd=document.querySelector('#zoom-dialog');
 let current=models[0],photo=0,selectedSize='',currentFilter='all';
@@ -303,13 +303,15 @@ const $=sel=>document.querySelector(sel);
 const store={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 /* Цены: offers — части модели. ready: [обычная цена, цена со скидкой за готовое в наличии]; work: цена за работу на заказ, без пряжи */
 const rub=n=>n.toLocaleString('ru-RU').replace(/ /g,' ')+' ₽';
-function priceText(m){const o=m.offers||[];if(!o.length)return m.price||'По запросу';
-  if(o.every(x=>x.ready)){const full=o.reduce((a,x)=>a+x.ready[0],0),sale=o.reduce((a,x)=>a+x.ready[1],0);return `В наличии · ${rub(sale)}`}
+const readyOf=m=>(m.offers||[]).filter(x=>x.ready);
+const allReady=m=>readyOf(m).length>0&&readyOf(m).length===m.offers.length;
+const total=(list,f)=>list.reduce((a,x)=>a+f(x),0);
+/* Подпись на карточке каталога: у готового старая и новая цена, на заказ цена работы, пряжа отдельно */
+function cardPrice(m){const o=m.offers||[],ready=readyOf(m);if(!o.length)return escapeHtml(m.price||'По запросу');
+  if(ready.length)return `${allReady(m)?'':escapeHtml(ready.map(x=>x.part).join(', '))+' '}<s>${rub(total(ready,x=>x.ready[0]))}</s> <b>${rub(total(ready,x=>x.ready[1]))}</b>`;
   if(m.partial)return 'Цена по запросу';
-  if(o.length>1&&o.some(x=>x.ready))return 'Частично в наличии';
-  if(o.length>1&&o.every(x=>x.work))return `На заказ от ${rub(o.reduce((a,x)=>a+x.work,0))}`;
-  const w=o.filter(x=>x.work).map(x=>x.work);if(w.length)return `На заказ от ${rub(Math.min(...w))}`;
-  return `В наличии от ${rub(Math.min(...o.filter(x=>x.ready).map(x=>x.ready[1])))}`}
+  return `На заказ ${rub(total(o,x=>x.work))} + пряжа`}
+const readyBadge=m=>allReady(m)?'В наличии':readyOf(m).map(x=>x.part).join(', ')+' в наличии';
 function priceRows(m){const o=m.offers||[];if(!o.length)return [['Стоимость',escapeHtml(m.price||'По запросу')]];const rows=[];
   o.forEach(x=>{const name=x.part?x.part+' · ':'';
     if(x.ready)rows.push([name+'в наличии',`<s>${rub(x.ready[0])}</s> <b>${rub(x.ready[1])}</b>`]);
@@ -326,9 +328,9 @@ function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);store.set('oche
 function favMessage(){const names=models.filter(m=>favs.has(m.id)).map(m=>'— '+m.name);const ml=measuresLine();let t='Оксана, здравствуйте! Мне понравились модели:\n'+names.join('\n');if(ml)t+='\nМои мерки: '+ml;return t+'\nПодскажите, пожалуйста, стоимость, наличие и срок изготовления.'}
 
 /* Каталог */
-function render(filter='all'){currentFilter=filter;const inCat=(m,c)=>[].concat(m.category).includes(c);const list=models.filter(m=>filter==='all'||(filter==='fav'?favs.has(m.id):inCat(m,filter)));
-products.replaceChildren(...list.map(m=>{const card=document.createElement('button');card.type='button';card.className='product-card';card.setAttribute('aria-label','Открыть модель: '+m.name);card.innerHTML=`<div class="card-image"><img src="assets/${m.images[0]}.webp" alt="${escapeHtml(m.name)}" loading="lazy"><span class="card-open" aria-hidden="true">+</span></div><div class="card-text"><h3>${escapeHtml(m.name)}</h3><span>${escapeHtml(priceText(m))}</span></div><p>${escapeHtml(m.subtitle)}</p>${m.composition?`<p class="card-composition">${escapeHtml(m.composition)}</p>`:''}`;card.onclick=()=>openModel(m);return card}));
-$('#count').textContent=`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
+function render(filter='all'){currentFilter=filter;const inCat=(m,c)=>[].concat(m.category).includes(c);const list=models.filter(m=>filter==='all'||(filter==='fav'?favs.has(m.id):filter==='ready'?readyOf(m).length>0:inCat(m,filter)));
+products.replaceChildren(...list.map(m=>{const card=document.createElement('button');card.type='button';card.className='product-card';card.setAttribute('aria-label','Открыть модель: '+m.name);card.innerHTML=`<div class="card-image"><img src="assets/${m.images[0]}.webp" alt="${escapeHtml(m.name)}" loading="lazy">${readyOf(m).length?`<span class="card-badge">${escapeHtml(readyBadge(m))}</span>`:''}<span class="card-open" aria-hidden="true">+</span></div><div class="card-text"><h3>${escapeHtml(m.name)}</h3><span>${cardPrice(m)}</span></div><p>${escapeHtml(m.subtitle)}</p>${m.composition?`<p class="card-composition">${escapeHtml(m.composition)}</p>`:''}`;card.onclick=()=>openModel(m);return card}));
+$('#count').textContent=filter==='ready'?'Готовые вещи есть в одном размере. Напишите Оксане, она подскажет, подойдёт ли он вам.':`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
 function setFilter(name){document.querySelectorAll('[data-filter]').forEach(x=>{const on=x.dataset.filter===name;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});render(name)}
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));
 
@@ -362,7 +364,7 @@ document.querySelectorAll('[data-garment]').forEach(b=>b.onclick=()=>renderGarme
 document.querySelectorAll('[data-cards]').forEach(b=>b.onclick=()=>renderCards(b.dataset.cards));
 $('#measures-clear').onclick=()=>{store.set('ochen-measures',{});document.querySelectorAll('#measure-fields input').forEach(i=>i.value='');$('#measures-status').textContent='Мерки удалены.'};
 renderCards('top');
-const garmentFor=m=>m.category==='dress'?'dress':'top';
+const garmentFor=m=>[].concat(m.category).includes('dress')?'dress':'top';
 
 /* Карточка модели */
 const sizes=['42','44','46','48','50','52','54','По меркам'];
@@ -381,20 +383,28 @@ $('#share-model').onclick=async()=>{const url=location.href.split('#')[0]+'#mode
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());[pd,zd].forEach(d=>d.addEventListener('click',e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 
 /* Сообщение Оксане */
-function buildMessage(){const color=$('#order-color').value.trim(),note=$('#order-note').value.trim(),ml=measuresLine();let t=`Оксана, здравствуйте! Мне понравилась модель «${current.name}».`;const d=[];if(selectedSize)d.push(selectedSize==='По меркам'?'Размер: по моим меркам':`Размер: ${selectedSize}`);if(color)d.push(`Цвет: ${color}`);if(ml)d.push(`Мои мерки: ${ml}`);if(note)d.push(`Пожелания: ${note}`);if(d.length)t+='\n'+d.join('\n');t+='\nПодскажите, пожалуйста, стоимость, наличие и срок изготовления.';return t}
-function updateWhatsApp(){$('#send-whatsapp').href=`https://wa.me/${PHONE}?text=${encodeURIComponent($('#message').value)}`}
-$('#order-form').addEventListener('submit',e=>{e.preventDefault();$('#message').value=buildMessage();updateWhatsApp();$('#enquiry').hidden=false;$('#order-form').hidden=true;$('#copy-status').textContent='В WhatsApp текст подставится сам. Для Telegram и Instagram сообщение копируется: вставьте его в переписку.';$('#send-whatsapp').focus()});
-$('#message').addEventListener('input',updateWhatsApp);
+function buildMessage(){const color=$('#order-color').value.trim(),note=$('#order-note').value.trim(),ml=measuresLine();let t=`Оксана, здравствуйте! Мне понравилась модель «${current.name}».`;const d=[];if(selectedSize)d.push(selectedSize==='По меркам'?'Размер: по моим меркам':`Размер: ${selectedSize}`);if(color)d.push(`Цвет: ${color}`);if(ml)d.push(`Мои мерки: ${ml}`);if(note)d.push(`Пожелания: ${note}`);if(d.length)t+='\n'+d.join('\n');return t+'\n'+(allReady(current)?'Подскажите, пожалуйста, подойдёт ли мне готовая вещь из наличия и как её получить.':'Подскажите, пожалуйста, стоимость, наличие и срок изготовления.')}
+/* СМС с готовым текстом. Кнопки с классом sms видны только на телефоне. iPhone ждёт текст после «&», Android после «?» */
+const isPhone=matchMedia('(pointer:coarse)').matches;document.documentElement.classList.toggle('is-phone',isPhone);
+const isApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const smsLink=t=>`sms:+${PHONE}${isApple?'&':'?'}body=${encodeURIComponent(t)}`;
+function updateLinks(){const t=$('#message').value;$('#send-sms').href=smsLink(t);$('#send-whatsapp').href=`https://wa.me/${PHONE}?text=${encodeURIComponent(t)}`}
+function showEnquiry(on){$('#enquiry').hidden=!on;$('#order-form').hidden=on;$(on?'#enquiry':'#order-form').scrollIntoView({block:'start'})}
+$('#order-form').addEventListener('submit',e=>{e.preventDefault();$('#message').value=buildMessage();updateLinks();$('#copy-status').textContent=`${isPhone?'В СМС и WhatsApp':'В WhatsApp'} текст подставится сам. Для Telegram и Instagram он копируется: вставьте его в переписку.`;showEnquiry(true);$(isPhone?'#send-sms':'#send-max').focus({preventScroll:true})});
+$('#enquiry-back').onclick=()=>{showEnquiry(false);$('#size-options button').focus({preventScroll:true})};
+$('#message').addEventListener('input',updateLinks);
 // Ссылки открываются сами (обычный переход надёжнее во встроенном браузере Instagram), а текст копируется в момент нажатия.
-function copyOnClick(id,label){$(id).addEventListener('click',()=>{const status=$('#copy-status');const text=$('#message').value;const fail=()=>{status.textContent=`Не удалось скопировать автоматически. Выделите текст выше, скопируйте и вставьте в ${label}.`};try{navigator.clipboard.writeText(text).then(()=>{status.textContent=`Сообщение скопировано. Вставьте его в переписку в ${label}.`},fail)}catch{fail()}})}
+function copyOnClick(id,label,from='#message',to='#copy-status'){$(id).addEventListener('click',()=>{const status=$(to);const text=$(from).value;const fail=()=>{status.textContent=`Не удалось скопировать автоматически. Выделите текст выше, скопируйте и вставьте в ${label}.`};try{navigator.clipboard.writeText(text).then(()=>{status.textContent=`Сообщение скопировано. Вставьте его в переписку в ${label}.`},fail)}catch{fail()}})}
 copyOnClick('#send-telegram','Telegram');copyOnClick('#send-instagram','Instagram');
+copyOnClick('#registration-telegram','Telegram','#registration-message','#registration-status');copyOnClick('#registration-instagram','Instagram','#registration-message','#registration-status');
 
 $('#main-photo').onclick=()=>openZoom(`assets/${current.images[photo]}-large.jpg`,current.name+', увеличенная фотография');function toggleZoom(){let a=$('#zoom-area');let on=a.classList.toggle('expanded');$('#zoom-toggle').textContent=on?'Уместить целиком':'Увеличить 2×';a.scrollTop=0;a.scrollLeft=0}$('#zoom-toggle').onclick=toggleZoom;$('#zoom-image').onclick=toggleZoom;
 $('#detail-fav').onclick=()=>toggleFav(current.id);
+$('#fav-sms').addEventListener('click',()=>{$('#fav-sms').href=smsLink(favMessage())});
 $('#fav-ask').addEventListener('click',()=>{$('#fav-ask').href=`https://wa.me/${PHONE}?text=${encodeURIComponent(favMessage())}`});
 render();syncFav();
-/* Открыть модель по ссылке вида #model-rose */
-function openFromHash(){const h=location.hash;if(!h.startsWith('#model-'))return;const m=models.find(x=>'model-'+x.id===h.slice(1));if(m)openModel(m)}
+/* Открыть модель по ссылке вида #model-rose, готовые вещи по ссылке #ready */
+function openFromHash(){const h=location.hash;if(h==='#ready'){setFilter('ready');$('#catalog').scrollIntoView();return}if(!h.startsWith('#model-'))return;const m=models.find(x=>'model-'+x.id===h.slice(1));if(m)openModel(m)}
 openFromHash();window.addEventListener('hashchange',openFromHash);
 
 const consentKey='ochen-cookie-consent';
@@ -402,7 +412,8 @@ const cookieBanner=document.querySelector('#cookie-banner');
 const policyDialog=document.querySelector('#policy-dialog');
 let consentSaved=false;
 try{consentSaved=localStorage.getItem(consentKey)==='accepted'}catch{}
-if(!consentSaved) cookieBanner.hidden=false;
+// Плашка появляется после начала прокрутки, чтобы не закрывать текст первого экрана
+if(!consentSaved){const showBanner=()=>{if(scrollY<innerHeight*.3)return;cookieBanner.hidden=false;removeEventListener('scroll',showBanner)};addEventListener('scroll',showBanner,{passive:true});showBanner()}
 document.querySelector('#cookie-accept').addEventListener('click',()=>{
   try{localStorage.setItem(consentKey,'accepted')}catch{}
   cookieBanner.hidden=true;
@@ -431,19 +442,29 @@ registrationForm.addEventListener('submit',event=>{
   if(!registrationForm.reportValidity())return;
   const data=new FormData(registrationForm);
   registrationMessage.value=`Здравствуйте, Оксана! Хочу подписаться на новости мастерской ОЧЕНЬ и получить скидку 10% на первый заказ. Мой e-mail: ${data.get('email')}`;
+  $('#registration-sms').href=smsLink(registrationMessage.value);
   registrationResult.hidden=false;
-  document.querySelector('#registration-status').textContent='Сайт не отправляет адрес автоматически. Скопируйте сообщение и отправьте его Оксане в Instagram, чтобы подтвердить подписку.';
-  document.querySelector('#registration-copy').focus();
+  document.querySelector('#registration-status').textContent='Сайт не отправляет адрес сам. Отправьте это сообщение Оксане, чтобы подтвердить подписку.';
+  registrationResult.scrollIntoView({block:'end'});$(isPhone?'#registration-sms':'#registration-copy').focus({preventScroll:true});
 });
 document.querySelector('#registration-copy').addEventListener('click',async()=>{
   const status=document.querySelector('#registration-status');
-  try{await navigator.clipboard.writeText(registrationMessage.value);status.textContent='Сообщение скопировано. Откройте Instagram и отправьте его в переписке с Оксаной.'}
-  catch{registrationMessage.focus();registrationMessage.select();status.textContent='Не удалось скопировать автоматически. Выделите текст, скопируйте его и отправьте в Instagram.'}
+  try{await navigator.clipboard.writeText(registrationMessage.value);status.textContent='Сообщение скопировано. Вставьте его в переписку с Оксаной.'}
+  catch{registrationMessage.focus();registrationMessage.select();status.textContent='Не удалось скопировать автоматически. Выделите текст, скопируйте его и отправьте Оксане.'}
 });
 document.querySelector('#registration-policy').addEventListener('click',()=>{registrationDialog.close();policyDialog.showModal()});
 
 const maxDialog=document.querySelector('#max-dialog');
-document.querySelectorAll('[data-open-max]').forEach(button=>button.addEventListener('click',()=>{document.querySelector('#max-status').textContent='';maxDialog.showModal()}));
+// Если сообщение уже готово (модель, избранное, скидка), его можно скопировать прямо в окне MAX
+let maxMessage='';
+document.querySelectorAll('[data-open-max]').forEach(button=>button.addEventListener('click',()=>{
+  maxMessage=button.id==='send-max'?$('#message').value:button.id==='fav-max'?favMessage():button.closest('#registration-result')?registrationMessage.value:'';
+  $('#max-copy-message').hidden=$('#max-message-tip').hidden=!maxMessage;
+  $('#max-status').textContent='';maxDialog.showModal()}));
+$('#max-copy-message').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(maxMessage);$('#max-status').textContent='Сообщение скопировано. Вставьте его в переписку в MAX.'}
+  catch{$('#max-status').textContent='Не удалось скопировать автоматически. Закройте окно, выделите текст сообщения и скопируйте его.'}
+});
 document.querySelector('#max-copy').addEventListener('click',async()=>{
   const status=document.querySelector('#max-status');
   try{await navigator.clipboard.writeText('+79061545573');status.textContent='Номер скопирован. Откройте MAX и найдите Оксану по номеру.'}

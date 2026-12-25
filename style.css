@@ -51,7 +51,7 @@ header .register-trigger:hover{background:#494139}
 .registration-email{display:block}
 .registration-email input{width:100%;height:56px;padding:10px 16px;border:1px solid var(--ink);border-radius:0;background:#fffaf7;color:var(--ink);font:inherit;font-size:17px;text-align:center}
 .registration-email input:focus{outline:2px solid #815969;outline-offset:2px}
-.registration-submit,.registration-instagram{width:100%;margin-top:14px}
+.registration-submit{width:100%;margin-top:14px}
 .registration-submit{min-height:58px;padding:14px 18px;font-size:18px;font-weight:700}
 .registration-consent{display:flex;align-items:flex-start;gap:11px;margin:19px 0 0;text-align:left;font-size:14px;line-height:1.45;color:#514b46}
 .registration-consent input{width:20px;height:20px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--ink)}
@@ -60,7 +60,6 @@ header .register-trigger:hover{background:#494139}
 #registration-result>label{display:block;font-size:14px}
 #registration-message{min-height:110px;margin:8px 0 3px;background:#fffaf7}
 #registration-copy{display:block;margin:4px 0 18px}
-.registration-instagram{display:block}
 #registration-status{margin-top:12px}
 @media(max-width:600px){header .register-trigger{padding:9px 13px;font-size:13px}.registration-dialog{width:min(94vw,500px);max-height:92svh}.registration-image{height:190px}.registration-form-wrap{padding:25px 20px 22px}.registration-kicker{font-size:16px;margin-bottom:14px}.registration-content h2{font-size:29px}.registration-intro{font-size:14px;margin:12px 0 16px}.registration-email input{height:52px;font-size:16px}.registration-consent{font-size:13px}}
 
@@ -230,7 +229,7 @@ dialog::backdrop{background:#201a1bba}
 .product-tools .copy-button{margin:0}
 #share-status{margin:6px 0 0;overflow-wrap:anywhere}
 .order-form{margin-top:22px;display:grid;gap:16px}
-.order-form[hidden],#enquiry[hidden],.size-pick{border:0;padding:0;margin:0}
+.size-pick{border:0;padding:0;margin:0}
 .size-pick legend{font-size:13px;color:var(--muted);padding:0;margin-bottom:8px}
 .size-options{display:flex;flex-wrap:wrap;gap:8px}
 .size-options button{min-width:48px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
@@ -313,7 +312,7 @@ dialog::backdrop{background:#201a1bba}
 .hero-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 28%}
 @media(max-width:700px){
  .hero{display:flex;flex-direction:column;height:auto;border-bottom:0}
- .hero-photo-wrap{position:relative;inset:auto;order:1;height:min(66svh,560px);border:0}
+ .hero-photo-wrap{position:relative;inset:auto;order:1;height:min(52svh,480px);border:0}
  .hero-photo{object-position:center 22%}
  .hero .hero-caption{position:relative;inset:auto;order:2;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:28px 20px 40px}
  .hero-caption .hero-edition,.hero-wordmark{display:none}
@@ -357,3 +356,30 @@ dialog::backdrop{background:#201a1bba}
 .specs s{color:var(--muted);margin-right:6px;font-size:.92em}
 .specs b{color:var(--wine);font-weight:600}
 .specs-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+
+/* Всё, что помечено hidden, действительно скрыто */
+[hidden]{display:none!important}
+
+/* Готовые вещи: отметка на фото и старая цена */
+.card-badge{position:absolute;bottom:15px;left:15px;padding:7px 10px;background:var(--wine);color:var(--paper);font-size:12px;line-height:1}
+.card-text s{color:var(--muted)}
+.card-text b{font-weight:600}
+@media(max-width:700px){.card-text span{white-space:normal}.card-badge{left:8px;bottom:10px;padding:6px;font-size:11px}}
+
+/* СМС только на телефоне. На компьютере главная кнопка в карточке модели — MAX */
+html:not(.is-phone) .sms{display:none!important}
+html:not(.is-phone) #send-max{grid-column:1/3;background:var(--wine);color:var(--paper)}
+html:not(.is-phone) #send-max:hover{background:#350810}
+@media(max-width:700px){html:not(.is-phone) #send-max{grid-column:auto}}
+#enquiry label{display:block}
+.enquiry-contacts .button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 6px}
+.enquiry-contacts .button span{white-space:nowrap}
+@media(hover:none){.button.ghost:hover{background:transparent;color:var(--wine)}}
+@media(max-width:700px){.fav-actions .button{width:100%}}
+#registration-result .sms{display:block;margin-top:8px}
+.registration-channels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.registration-channels .button{padding:14px 6px}
+
+/* Крестик остаётся на виду, когда окно прокручено */
+#product-dialog>.close,.policy-dialog>.close,.registration-dialog>.close{display:block;position:sticky;top:12px;right:auto;margin:12px 15px -54px auto}
+@media(max-width:600px){#product-dialog>.close,.policy-dialog>.close,.registration-dialog>.close{top:9px;margin:9px 8px -51px auto}}
