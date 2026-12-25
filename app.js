@@ -373,7 +373,7 @@ function setPhoto(i){const n=current.images.length;photo=(i+n)%n;const img=$('#d
 function setHash(h){try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch{}}
 function renderSpecs(m){const hasReady=(m.offers||[]).some(x=>x.ready);const rows=[...priceRows(m),['Состав',escapeHtml(m.composition||'Уточняется')],['Срок на заказ','от 3 до 6 недель'],['Наличие',hasReady?((m.offers||[]).every(x=>x.ready)?'Готовое изделие в одном размере, как на фото':'Готовая часть — в одном размере, как на фото'):'Уточнить в мастерской']];
   $('#specs').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+(hasReady?'<p class="specs-note">Цена со скидкой — на готовое изделие из наличия.</p>':'')}
-function openModel(m){current=m;$('#product-title').textContent=m.name;$('#product-description').textContent=m.description;renderSpecs(m);$('#enquiry').hidden=true;$('#order-form').hidden=false;$('#share-status').textContent='';$('#order-form').reset();selectedSize='';const saved=getMeasures();if(saved.size&&sizes.includes(String(saved.size)))selectedSize=String(saved.size);renderSizes();renderGarment(garmentFor(m));$('#measures-details').open=false;$('#thumbs').replaceChildren(...m.images.map((id,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<img src="assets/${id}.webp" alt="">`;b.setAttribute('aria-label','Ракурс '+(i+1));b.onclick=()=>setPhoto(i);return b}));setPhoto(0);syncFav();if(!pd.open)pd.showModal();pd.scrollTop=0;setHash('model-'+m.id)}
+function openModel(m){current=m;$('#product-title').textContent=m.name;$('#product-description').textContent=m.description;renderSpecs(m);$('#enquiry').hidden=true;$('#order-form').hidden=false;$('#share-status').textContent='';$('#order-form').reset();$('#order-email').value=store.get('ochen-email','');selectedSize='';const saved=getMeasures();if(saved.size&&sizes.includes(String(saved.size)))selectedSize=String(saved.size);renderSizes();renderGarment(garmentFor(m));$('#measures-details').open=false;$('#thumbs').replaceChildren(...m.images.map((id,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<img src="assets/${id}.webp" alt="">`;b.setAttribute('aria-label','Ракурс '+(i+1));b.onclick=()=>setPhoto(i);return b}));setPhoto(0);syncFav();if(!pd.open)pd.showModal();pd.scrollTop=0;setHash('model-'+m.id)}
 pd.addEventListener('close',()=>{if(location.hash.startsWith('#model-'))setHash('')});
 pd.addEventListener('click',e=>{const a=e.target.closest('[data-goto-sizes]');if(a){e.preventDefault();pd.close();$('#sizes').scrollIntoView()}});
 $('#photo-prev').onclick=()=>setPhoto(photo-1);$('#photo-next').onclick=()=>setPhoto(photo+1);
@@ -383,13 +383,15 @@ $('#share-model').onclick=async()=>{const url=location.href.split('#')[0]+'#mode
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());[pd,zd].forEach(d=>d.addEventListener('click',e=>{if(e.target===d){let r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 
 /* Сообщение Оксане */
-function buildMessage(){const color=$('#order-color').value.trim(),note=$('#order-note').value.trim(),ml=measuresLine();let t=`Оксана, здравствуйте! Мне понравилась модель «${current.name}».`;const d=[];if(selectedSize)d.push(selectedSize==='По меркам'?'Размер: по моим меркам':`Размер: ${selectedSize}`);if(color)d.push(`Цвет: ${color}`);if(ml)d.push(`Мои мерки: ${ml}`);if(note)d.push(`Пожелания: ${note}`);if(d.length)t+='\n'+d.join('\n');return t+'\n'+(allReady(current)?'Подскажите, пожалуйста, подойдёт ли мне готовая вещь из наличия и как её получить.':'Подскажите, пожалуйста, стоимость, наличие и срок изготовления.')}
+function buildMessage(){const color=$('#order-color').value.trim(),note=$('#order-note').value.trim(),email=$('#order-email').value.trim(),ml=measuresLine();let t=`Оксана, здравствуйте! Мне понравилась модель «${current.name}».`;const d=[];if(selectedSize)d.push(selectedSize==='По меркам'?'Размер: по моим меркам':`Размер: ${selectedSize}`);if(color)d.push(`Цвет: ${color}`);if(ml)d.push(`Мои мерки: ${ml}`);if(note)d.push(`Пожелания: ${note}`);if(email)d.push(`E-mail для оплаты: ${email}`);if(d.length)t+='\n'+d.join('\n');return t+'\n'+(allReady(current)?'Подскажите, пожалуйста, подойдёт ли мне готовая вещь из наличия и как её получить.':'Подскажите, пожалуйста, стоимость, наличие и срок изготовления.')}
 /* СМС с готовым текстом. Кнопки с классом sms видны только на телефоне. iPhone ждёт текст после «&», Android после «?» */
 const isPhone=matchMedia('(pointer:coarse)').matches;document.documentElement.classList.toggle('is-phone',isPhone);
 const isApple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const smsLink=t=>`sms:+${PHONE}${isApple?'&':'?'}body=${encodeURIComponent(t)}`;
 function updateLinks(){const t=$('#message').value;$('#send-sms').href=smsLink(t);$('#send-whatsapp').href=`https://wa.me/${PHONE}?text=${encodeURIComponent(t)}`}
 function showEnquiry(on){$('#enquiry').hidden=!on;$('#order-form').hidden=on;$(on?'#enquiry':'#order-form').scrollIntoView({block:'start'})}
+/* Почта для оплаты: общая для заказа и подписки, хранится только в браузере */
+$('#order-email').addEventListener('input',e=>store.set('ochen-email',e.target.value.trim()));
 $('#order-form').addEventListener('submit',e=>{e.preventDefault();$('#message').value=buildMessage();updateLinks();$('#copy-status').textContent=`${isPhone?'В СМС и WhatsApp':'В WhatsApp'} текст подставится сам. Для Telegram и Instagram он копируется: вставьте его в переписку.`;showEnquiry(true);$(isPhone?'#send-sms':'#send-max').focus({preventScroll:true})});
 $('#enquiry-back').onclick=()=>{showEnquiry(false);$('#size-options button').focus({preventScroll:true})};
 $('#message').addEventListener('input',updateLinks);
@@ -443,6 +445,7 @@ registrationForm.addEventListener('submit',event=>{
   const data=new FormData(registrationForm);
   registrationMessage.value=`Здравствуйте, Оксана! Хочу подписаться на новости мастерской ОЧЕНЬ и получить скидку 10% на первый заказ. Мой e-mail: ${data.get('email')}`;
   $('#registration-sms').href=smsLink(registrationMessage.value);
+  store.set('ochen-email',data.get('email').trim());$('#order-email').value=data.get('email').trim();
   registrationResult.hidden=false;
   document.querySelector('#registration-status').textContent='Сайт не отправляет адрес сам. Отправьте это сообщение Оксане, чтобы подтвердить подписку.';
   registrationResult.scrollIntoView({block:'end'});$(isPhone?'#registration-sms':'#registration-copy').focus({preventScroll:true});
