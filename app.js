@@ -113,7 +113,7 @@ const models=[
   },
   {
     "id": "black-skirt-set",
-    "name": "Чёрный костюм с юбкой",
+    "name": "Антрацитовый костюм с юбкой",
     "category": "suit",
     "subtitle": "Круглый вырез · юбка миди",
     "images": [
@@ -122,7 +122,7 @@ const models=[
       "catalog-108",
       "catalog-107"
     ],
-    "description": "Чёрный комплект из джемпера с круглым вырезом и юбки миди. Свободный верх и спокойный силуэт.",
+    "description": "Антрацитовый комплект из джемпера с круглым вырезом и юбки миди. Свободный верх и спокойный силуэт.",
     "price": "",
     "composition": "35% суперкидмохер, 35% беби альпака, 30% полиамид",
     "offers": [{"part": "Джемпер", "work": 7500}, {"part": "Юбка", "ready": [16000, 11500]}]
@@ -342,7 +342,7 @@ const total=(list,f)=>list.reduce((a,x)=>a+f(x),0);
 function cardPrice(m){const o=m.offers||[],ready=readyOf(m);if(!o.length)return escapeHtml(m.price||'По запросу');
   if(ready.length)return `${allReady(m)?'':escapeHtml(ready.map(x=>x.part).join(', '))+' '}<s>${rub(total(ready,x=>x.ready[0]))}</s> <b>${rub(total(ready,x=>x.ready[1]))}</b>`;
   if(m.partial)return 'Цена по запросу';
-  return `На заказ ${rub(total(o,x=>x.work))} + пряжа`}
+  return `На заказ <b>${rub(total(o,x=>x.work))}</b> + пряжа`}
 const readyBadge=m=>allReady(m)?'В наличии':readyOf(m).map(x=>x.part).join(', ')+' в наличии';
 function priceRows(m){const o=m.offers||[];if(!o.length)return [['Стоимость',escapeHtml(m.price||'По запросу')]];const rows=[];
   o.forEach(x=>{const name=x.part?x.part+' · ':'';
@@ -360,9 +360,9 @@ function toggleFav(id){favs.has(id)?favs.delete(id):favs.add(id);store.set('oche
 function favMessage(){const names=models.filter(m=>favs.has(m.id)).map(m=>'— '+m.name);const ml=measuresLine();let t='Оксана, здравствуйте! Мне понравились модели:\n'+names.join('\n');if(ml)t+='\nМои мерки: '+ml;return t+'\nПодскажите, пожалуйста, стоимость, наличие и срок изготовления.'}
 
 /* Каталог */
-function render(filter='all'){currentFilter=filter;const inCat=(m,c)=>[].concat(m.category).includes(c);const list=models.filter(m=>filter==='all'||(filter==='fav'?favs.has(m.id):filter==='ready'?readyOf(m).length>0:inCat(m,filter)));
+function render(filter='all'){currentFilter=filter;const inCat=(m,c)=>[].concat(m.category).includes(c);const list=models.filter(m=>filter==='all'||(filter==='fav'?favs.has(m.id):filter==='ready'?readyOf(m).length>0:filter==='made'?!allReady(m):inCat(m,filter)));
 products.replaceChildren(...list.map(m=>{const card=document.createElement('button');card.type='button';card.className='product-card';card.setAttribute('aria-label','Открыть модель: '+m.name);card.innerHTML=`<div class="card-image"><img src="assets/${m.images[0]}.webp" alt="${escapeHtml(m.name)}" loading="lazy">${readyOf(m).length?`<span class="card-badge">${escapeHtml(readyBadge(m))}</span>`:''}<span class="card-open" aria-hidden="true">+</span></div><div class="card-text"><h3>${escapeHtml(m.name)}</h3><span>${cardPrice(m)}</span></div><p>${escapeHtml(m.subtitle)}</p>${m.composition?`<p class="card-composition">${escapeHtml(m.composition)}</p>`:''}`;card.onclick=()=>openModel(m);return card}));
-$('#count').textContent=filter==='ready'?'Готовые вещи есть в одном размере. Напишите Оксане, она подскажет, подойдёт ли он вам.':`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
+$('#count').textContent=filter==='ready'?'Готовые вещи есть в одном размере. Напишите Оксане, она подскажет, подойдёт ли он вам.':filter==='made'?'Эти модели вяжутся на заказ по вашим меркам. Цена указана за работу, пряжа отдельно.':`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
 function setFilter(name){document.querySelectorAll('[data-filter]').forEach(x=>{const on=x.dataset.filter===name;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});render(name)}
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));
 
