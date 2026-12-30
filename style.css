@@ -390,6 +390,7 @@ html:not(.is-phone) #send-max:hover{background:#350810}
 .rates h3{margin:0;font-family:var(--serif);font-size:30px;line-height:1.1;color:var(--wine)}
 .rates p{margin:12px 0 0;font-size:15px;color:var(--muted);max-width:24em}
 .rates-list{display:grid;grid-template-columns:1fr 1fr;gap:0 50px}
+.rates .rates-note{margin:0;max-width:none}
 .rates table{width:100%;border-collapse:collapse;font-size:16px;margin-bottom:26px}
 .rates caption{padding:0 0 6px;font-family:var(--serif);font-size:21px;line-height:1.2;text-align:left;color:var(--wine);border-bottom:1px solid var(--wine)}
 .rates th{padding:9px 12px 9px 0;font-weight:400;text-align:left}
