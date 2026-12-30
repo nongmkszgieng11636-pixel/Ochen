@@ -2,7 +2,7 @@ const models=[
   {
     "id": "rose",
     "name": "Розовый свитер",
-    "category": "sweater",
+    "category": "jumper",
     "subtitle": "Высокая горловина · свободный силуэт",
     "images": [
       "catalog-55",
@@ -212,7 +212,7 @@ const models=[
   {
     "id": "khaki-sweater",
     "name": "Свитер хаки",
-    "category": "sweater",
+    "category": "jumper",
     "subtitle": "Высокая горловина · свободная посадка",
     "images": [
       "catalog-144",
