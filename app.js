@@ -45,7 +45,7 @@ const models=[
     "description": "Свободный кардиган с V-образным вырезом и объёмными рукавами. В галерее показаны варианты с застёжкой и завязанными полочками.",
     "price": "",
     "composition": "30% кидмохер, 40% фиброполиакрил, 30% фиброполиамид",
-    "offers": [{"part": "", "work": 10000}]
+    "offers": [{"part": "", "work": 9000}]
   },
   {
     "id": "green-cardigan",
@@ -339,21 +339,22 @@ const products=document.querySelector('#products'),pd=document.querySelector('#p
 let current=models[0],photo=0,selectedSize='',currentFilter='all';
 const $=sel=>document.querySelector(sel);
 const store={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-/* Цены: offers — части модели. ready: [обычная цена, цена со скидкой за готовое в наличии]; work: цена за работу на заказ, без пряжи */
+/* Цены: offers — части модели. ready: [обычная цена, цена со скидкой за готовое в наличии]; work: цена за работу на заказ, без пряжи. На сайте work не показывается, вместо неё ссылка на прайс (#rates) */
 const rub=n=>n.toLocaleString('ru-RU').replace(/ /g,' ')+' ₽';
 const readyOf=m=>(m.offers||[]).filter(x=>x.ready);
 const allReady=m=>readyOf(m).length>0&&readyOf(m).length===m.offers.length;
 const total=(list,f)=>list.reduce((a,x)=>a+f(x),0);
-/* Подпись на карточке каталога: у готового старая и новая цена, на заказ цена работы, пряжа отдельно */
+/* Подпись на карточке каталога: у готового старая и новая цена, на заказ без цены, под карточкой ссылка на прайс */
 function cardPrice(m){const o=m.offers||[],ready=readyOf(m);if(!o.length)return escapeHtml(m.price||'По запросу');
   if(ready.length)return `${allReady(m)?'':escapeHtml(ready.map(x=>x.part).join(', '))+' '}<s>${rub(total(ready,x=>x.ready[0]))}</s> <b>${rub(total(ready,x=>x.ready[1]))}</b>`;
   if(m.partial)return 'Цена по запросу';
-  return `На заказ <b>${rub(total(o,x=>x.work))}</b> + пряжа`}
+  return 'На заказ'}
 const readyBadge=m=>allReady(m)?'В наличии':readyOf(m).map(x=>x.part).join(', ')+' в наличии';
 function priceRows(m){const o=m.offers||[];if(!o.length)return [['Стоимость',escapeHtml(m.price||'По запросу')]];const rows=[];
   o.forEach(x=>{const name=x.part?x.part+' · ':'';
-    if(x.ready)rows.push([name+'в наличии',`<s>${rub(x.ready[0])}</s> <b>${rub(x.ready[1])}</b>`]);
-    if(x.work)rows.push([name+'на заказ по меркам',`${rub(x.work)} за работу + пряжа`])});
+    if(x.ready)rows.push([name+'в наличии',`<s>${rub(x.ready[0])}</s> <b>${rub(x.ready[1])}</b>`])});
+  const work=o.filter(x=>x.work),parts=rows.length?work.map(x=>x.part).filter(Boolean).join(', '):'';
+  if(work.length)rows.push([(parts?parts+' · ':'')+'на заказ по меркам','<a class="price-link" href="#rates" data-goto="rates">Смотреть прайс</a>']);
   return rows.map(([a,b])=>[a.charAt(0).toUpperCase()+a.slice(1),b])}
 const escapeHtml=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -367,8 +368,8 @@ function favMessage(){const names=models.filter(m=>favs.has(m.id)).map(m=>'— '
 
 /* Каталог */
 function render(filter='all'){currentFilter=filter;const inCat=(m,c)=>[].concat(m.category).includes(c);const list=models.filter(m=>filter==='all'||(filter==='fav'?favs.has(m.id):filter==='ready'?readyOf(m).length>0:filter==='made'?!allReady(m):inCat(m,filter)));
-products.replaceChildren(...list.map(m=>{const card=document.createElement('button');card.type='button';card.className='product-card';card.setAttribute('aria-label','Открыть модель: '+m.name);card.innerHTML=`<div class="card-image"><img src="assets/${m.images[0]}.webp" alt="${escapeHtml(m.name)}" loading="lazy">${readyOf(m).length?`<span class="card-badge">${escapeHtml(readyBadge(m))}</span>`:''}<span class="card-open" aria-hidden="true">+</span></div><div class="card-text"><h3>${escapeHtml(m.name)}</h3><span>${cardPrice(m)}</span></div><p>${escapeHtml(m.subtitle)}</p>${m.composition?`<p class="card-composition">${escapeHtml(m.composition)}</p>`:''}`;card.onclick=()=>openModel(m);return card}));
-$('#count').textContent=filter==='ready'?'Готовые вещи есть в одном размере. Напишите Оксане, она подскажет, подойдёт ли он вам.':filter==='made'?'Эти модели вяжутся на заказ по вашим меркам. Цена указана за работу, пряжа отдельно.':`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
+products.replaceChildren(...list.map(m=>{const card=document.createElement('div');card.className='product-card';card.innerHTML=`<button type="button" class="card-main" aria-label="Открыть модель: ${escapeHtml(m.name)}"><div class="card-image"><img src="assets/${m.images[0]}.webp" alt="${escapeHtml(m.name)}" loading="lazy">${readyOf(m).length?`<span class="card-badge">${escapeHtml(readyBadge(m))}</span>`:''}<span class="card-open" aria-hidden="true">+</span></div><div class="card-text"><h3>${escapeHtml(m.name)}</h3><span>${cardPrice(m)}</span></div><p>${escapeHtml(m.subtitle)}</p>${m.composition?`<p class="card-composition">${escapeHtml(m.composition)}</p>`:''}</button>${(m.offers||[]).some(x=>x.work)?'<a class="price-link" href="#rates">Смотреть прайс</a>':''}`;card.querySelector('.card-main').onclick=()=>openModel(m);return card}));
+$('#count').textContent=filter==='ready'?'Готовые вещи есть в одном размере. Напишите Оксане, она подскажет, подойдёт ли он вам.':filter==='made'?'Эти модели вяжутся на заказ по вашим меркам. Цены за работу смотрите в прайсе, пряжа отдельно.':`Показано моделей: ${list.length}. Наличие готовых изделий и возможность повтора уточняйте в мастерской.`;$('#fav-actions').hidden=filter!=='fav'}
 function setFilter(name){document.querySelectorAll('[data-filter]').forEach(x=>{const on=x.dataset.filter===name;x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on))});render(name)}
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>setFilter(b.dataset.filter));
 
@@ -413,7 +414,7 @@ function renderSpecs(m){const hasReady=(m.offers||[]).some(x=>x.ready);const row
   $('#specs').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')+(hasReady?'<p class="specs-note">Цена со скидкой — на готовое изделие из наличия.</p>':'')}
 function openModel(m){current=m;$('#product-title').textContent=m.name;$('#product-description').textContent=m.description;renderSpecs(m);$('#enquiry').hidden=true;$('#order-form').hidden=false;$('#share-status').textContent='';$('#order-form').reset();$('#order-email').value=store.get('ochen-email','');selectedSize='';const saved=getMeasures();if(saved.size&&sizes.includes(String(saved.size)))selectedSize=String(saved.size);renderSizes();renderGarment(garmentFor(m));$('#measures-details').open=false;$('#thumbs').replaceChildren(...m.images.map((id,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<img src="assets/${id}.webp" alt="">`;b.setAttribute('aria-label','Ракурс '+(i+1));b.onclick=()=>setPhoto(i);return b}));setPhoto(0);syncFav();if(!pd.open)pd.showModal();pd.scrollTop=0;setHash('model-'+m.id)}
 pd.addEventListener('close',()=>{if(location.hash.startsWith('#model-'))setHash('')});
-pd.addEventListener('click',e=>{const a=e.target.closest('[data-goto-sizes]');if(a){e.preventDefault();pd.close();$('#sizes').scrollIntoView()}});
+pd.addEventListener('click',e=>{const a=e.target.closest('[data-goto]');if(a){e.preventDefault();pd.close();$('#'+a.dataset.goto).scrollIntoView()}});
 $('#photo-prev').onclick=()=>setPhoto(photo-1);$('#photo-next').onclick=()=>setPhoto(photo+1);
 pd.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft')setPhoto(photo-1);if(e.key==='ArrowRight')setPhoto(photo+1)});
 (function swipe(){let x0=null;const el=$('.main-photo-wrap');el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});el.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>45){setPhoto(photo+(dx<0?1:-1))}},{passive:true})})();
